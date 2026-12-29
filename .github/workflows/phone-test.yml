@@ -1,0 +1,50 @@
+name: Phone test on an emulator
+
+on:
+  push:
+    branches: [claude/project-thread-b4m6he]
+
+permissions:
+  contents: read
+
+jobs:
+  phone:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Allow the emulator to use the fast mode
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Get the emulator
+        run: |
+          SM="$ANDROID_HOME/cmdline-tools/latest/bin"
+          yes | "$SM/sdkmanager" --licenses > /dev/null || true
+          "$SM/sdkmanager" emulator platform-tools "system-images;android-36;google_apis;x86_64" > /dev/null
+          echo no | "$SM/avdmanager" create avd -n phone -k "system-images;android-36;google_apis;x86_64" -d pixel_7
+      - run: npm ci
+      - run: npm run android
+      - run: ./gradlew --no-daemon assembleDebug
+        working-directory: android
+      - name: Run the phone test
+        run: |
+          export PATH="$ANDROID_HOME/platform-tools:$PATH"
+          "$ANDROID_HOME/emulator/emulator" -avd phone -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect > /tmp/emulator.txt 2>&1 &
+          timeout 400 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done'
+          adb shell input keyevent 82
+          adb shell settings put global window_animation_scale 0
+          adb shell getprop ro.build.version.release
+          adb shell dumpsys package com.google.android.webview | grep -m1 versionName
+          adb install -r android/app/build/outputs/apk/debug/app-debug.apk
+          sleep 20
+          npm run test:phone
