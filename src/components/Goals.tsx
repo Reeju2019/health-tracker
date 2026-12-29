@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { parseAmount, unclearAmount, UNIT_LABEL } from '../lib/catalog.ts'
+import { amountError, parseAmount, UNIT_LABEL } from '../lib/catalog.ts'
 import { addDays, type Day, daysBetween, formatDay, weekStart } from '../lib/dates.ts'
 import { bestDay, consistencyDays, dayProgress, forecast, goalExercises, goalReached, latestWeight, lowerToActiveDays, needsMoreDays, replan, stagesDone, totalBetween } from '../lib/engine.ts'
 import type { AppState, BodyGoal, Goal } from '../lib/types.ts'
@@ -233,7 +233,7 @@ function WeightLog({ goal, state, today, update }: { goal: BodyGoal; state: AppS
         onSubmit={(e) => {
           e.preventDefault()
           const kg = parseAmount(text)
-          if (!kg) return setError(unclearAmount(text) ?? 'Enter your weight in kg.')
+          if (!kg) return setError(amountError(text) ?? 'Enter your weight in kg.')
           update((s, now) => ({ ...s, weights: withWeight(s, now, kg) }))
           setText('')
           setError('')

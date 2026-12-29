@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { parseAmount, PRESETS, unclearAmount, UNIT_LABEL } from '../lib/catalog.ts'
+import { amountError, parseAmount, PRESETS, UNIT_LABEL } from '../lib/catalog.ts'
 import { useBack } from '../lib/back.ts'
 import type { Day } from '../lib/dates.ts'
 import { emptyState } from '../lib/storage.ts'
@@ -107,8 +107,8 @@ export function Setup({ today, onDone }: { today: Day; onDone: (state: AppState)
               const bad = chosen.find((p) => !parseAmount(rows[p.id].level, rows[p.id].unit))
               if (!chosen.length) setError('Pick at least one exercise.')
               else if (bad) {
-                const unclear = unclearAmount(rows[bad.id].level, rows[bad.id].unit)
-                setError(unclear ? `${bad.name}: ${unclear}` : `Enter a number for ${bad.name}.`)
+                const message = amountError(rows[bad.id].level, rows[bad.id].unit)
+                setError(message ? `${bad.name}: ${message}` : `Enter a number for ${bad.name}.`)
               } else go(1)
             }}
           >

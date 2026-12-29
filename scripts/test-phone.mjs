@@ -105,6 +105,24 @@ async function type(selector, value) {
   await wait(60)
 }
 
+async function checkAmountErrors(selector, submit, unit) {
+  const cases = [
+    ['100000', 'Enter a number below 100,000.'],
+    ['0', 'Enter a number above 0.'],
+    ['1..2', 'Use digits with at most one comma or point.'],
+  ]
+  if (unit === 'reps') {
+    cases.push(['100,000', 'Enter a number below 100,000.'], ['2.5', 'Enter a whole number.'])
+  } else {
+    cases.push(['1,234', '1,234 can mean two things. Type 1234 or 1.23.'], ['0.001', 'That rounds to 0. Try 0.01 or more.'])
+  }
+  for (const [value, message] of cases) {
+    await type(selector, value)
+    await tap(submit)
+    await sees(message)
+  }
+}
+
 const back = async () => {
   adb('shell', 'input', 'keyevent', 'KEYCODE_BACK')
   await wait(500)
@@ -151,6 +169,8 @@ const steps = {
     await sees('Step 1 of 3')
     await tap('Pull-ups')
     await tap('Walking')
+    await checkAmountErrors('.level input', 'Next', 'reps')
+    await type('.level input', '10')
     await tap('Next')
     await sees('Which days are free?')
     await back()
@@ -161,6 +181,7 @@ const steps = {
     await tap('Next')
     await tap('Start the climb')
     await sees('Enter a whole number for the target.')
+    await checkAmountErrors('#goal-target', 'Start the climb', 'reps')
     await type('#goal-target', '5')
     await sees('You can already do about 10 reps')
     await type('#goal-target', '50')
@@ -179,6 +200,7 @@ const steps = {
     await tap('Push-ups: enter an exact amount')
     await tap('Add')
     await sees('Enter a whole number.')
+    await checkAmountErrors('#log-amount', 'Add', 'reps')
     await type('#log-amount', '7')
     await tap('Add')
     await sees('17 of 10 reps')
@@ -208,6 +230,7 @@ const steps = {
     await tap('Add a goal')
     await tap('Reach a total')
     await tap('Squats')
+    await checkAmountErrors('#goal-target', 'Add goal', 'reps')
     await type('#goal-target', '300')
     await tap('Add goal')
     await sees('Squats: 300 reps in total')
@@ -220,13 +243,16 @@ const steps = {
 
     await tap('Add a goal')
     await tap('Body weight')
+    await checkAmountErrors('#goal-start-kg', 'Add goal', 'kg')
     await type('#goal-start-kg', '80')
+    await checkAmountErrors('#goal-target-kg', 'Add goal', 'kg')
     await type('#goal-target-kg', '80')
     await tap('Add goal')
     await sees('Choose a target that differs')
     await type('#goal-target-kg', '75,5')
     await tap('Add goal')
     await sees('Now 80 kg, started at 80 kg')
+    await checkAmountErrors('[id^="kg-"]', 'Save', 'kg')
     await type('[id^="kg-"]', '79.4')
     await tap('Save')
     await sees('Now 79.4 kg')
@@ -249,10 +275,13 @@ const steps = {
     await tap('Add exercise')
     await sees('You already have an exercise with that name.')
     await type('#exercise-name', 'Plank')
+    await checkAmountErrors('#exercise-level', 'Add exercise', 'reps')
+    await type('#exercise-level', '3')
     await tap('Minutes')
     await tap('Add exercise')
     await sees('3 min')
     await tap('Plank')
+    await checkAmountErrors('#edit-level', 'Save', 'min')
     await type('#edit-level', '4')
     await tap('Save')
     await sees('4 min')

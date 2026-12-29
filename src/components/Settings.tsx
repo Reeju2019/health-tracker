@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { parseAmount, PRESETS, unclearAmount, UNIT_LABEL } from '../lib/catalog.ts'
+import { amountError, parseAmount, PRESETS, UNIT_LABEL } from '../lib/catalog.ts'
 import { saveBackup } from '../lib/backup.ts'
 import type { Day } from '../lib/dates.ts'
 import { goalExercises, replan } from '../lib/engine.ts'
@@ -127,7 +127,7 @@ function EditExercise(props: { exercise: Exercise; state: AppState; setExercises
         onSubmit={(ev) => {
           ev.preventDefault()
           const amount = parseAmount(level, e.unit)
-          if (!amount) return setError(unclearAmount(level, e.unit) ?? 'Enter how much you can do now.')
+          if (!amount) return setError(amountError(level, e.unit) ?? 'Enter how much you can do now.')
           change({ level: amount })
         }}
       >

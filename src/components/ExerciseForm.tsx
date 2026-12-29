@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { newId, parseAmount, unclearAmount } from '../lib/catalog.ts'
+import { amountError, newId, parseAmount } from '../lib/catalog.ts'
 import type { Exercise, Unit } from '../lib/types.ts'
 import { Choices, NumberField } from './Fields.tsx'
 
@@ -18,7 +18,7 @@ export function ExerciseForm({ taken, onSave }: { taken: string[]; onSave: (exer
         const amount = parseAmount(level, unit)
         if (!clean) setError('Give the exercise a name.')
         else if (taken.some((t) => t.toLowerCase() === clean.toLowerCase())) setError('You already have an exercise with that name.')
-        else if (!amount) setError(unclearAmount(level, unit) ?? 'Enter how much you can do now.')
+        else if (!amount) setError(amountError(level, unit) ?? 'Enter how much you can do now.')
         else onSave({ id: newId(), name: clean, unit, level: amount, removed: false })
       }}
     >

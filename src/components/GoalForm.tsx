@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { newId, parseAmount, unclearAmount, UNIT_LABEL } from '../lib/catalog.ts'
+import { amountError, newId, parseAmount, UNIT_LABEL } from '../lib/catalog.ts'
 import { addDays, daysBetween, type Day, formatDay, isDay } from '../lib/dates.ts'
 import { bestDay, forecast, latestWeight, replan } from '../lib/engine.ts'
 import type { AppState, Goal } from '../lib/types.ts'
@@ -40,7 +40,7 @@ export function GoalForm(props: { state: AppState; today: Day; onSave: (goal: Go
     if (type === 'exercise' || type === 'volume') {
       const amount = parseAmount(target, unit)
       if (!ex) return 'Choose an exercise.'
-      if (!amount) return unclearAmount(target, unit) ?? (unit === 'reps' ? 'Enter a whole number for the target.' : 'Enter a number for the target.')
+      if (!amount) return amountError(target, unit) ?? (unit === 'reps' ? 'Enter a whole number for the target.' : 'Enter a number for the target.')
       const from = levelOf(ex.id)
       if (type === 'exercise' && amount <= from) return `You can already do about ${from} ${UNIT_LABEL[unit]}. Aim a little higher.`
       return { id, type, start: today, exerciseId: ex.id, target: amount, from, by, push: false }
@@ -49,7 +49,13 @@ export function GoalForm(props: { state: AppState; today: Day; onSave: (goal: Go
     if (type === 'consistency') return { id, type, start: today, daysPerWeek: perWeek, exercises: levels }
     const a = parseAmount(startKg)
     const b = parseAmount(targetKg)
-    if (!a || !b) return unclearAmount(startKg) ?? unclearAmount(targetKg) ?? 'Enter your weight now and your target weight.'
+    if (!a || !b) {
+      const startError = amountError(startKg)
+      if (startError) return `Weight now – ${startError}`
+      const targetError = amountError(targetKg)
+      if (targetError) return `Target weight – ${targetError}`
+      return 'Enter your weight now and your target weight.'
+    }
     if (a === b) return 'Choose a target that differs from your weight now.'
     return { id, type, start: today, startKg: a, targetKg: b, by, exercises: levels }
   }

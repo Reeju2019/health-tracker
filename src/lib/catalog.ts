@@ -17,26 +17,39 @@ export const PRESETS: Preset[] = [
 
 export const newId = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`
 
-// Digits with at most one comma or point.
-const AMOUNT = /^(\d+([.,]\d*)?|[.,]\d+)$/
+// Recognise a minus sign so negative numbers get the lower-bound message.
+const AMOUNT = /^-?(\d+([.,]\d*)?|[.,]\d+)$/
 // "1,000" or "1.000": the separator may mean thousands.
 const GROUPED = /^[1-9]\d{0,2}[.,]\d{3}$/
 const joined = (typed: string) => typed.replace(/[.,]/, '')
 const decimal = (typed: string) => Math.round(Number(typed.replace(',', '.')) * 100) / 100
 
-/**
- * Accepts "2.5" and "2,5", and reads "1,000" reps as a thousand. Returns null
- * for anything that is not a usable amount, or could mean two amounts.
- */
-export function parseAmount(text: string, unit?: Unit): number | null {
+/** Empty fields keep their own prompts in each form. */
+function readAmount(text: string, unit?: Unit): number | string | null {
   const typed = text.trim()
-  const grouped = GROUPED.test(typed)
-  if (!AMOUNT.test(typed) || (grouped && unit !== 'reps')) return null
+  if (!typed) return null
+  if (!AMOUNT.test(typed)) return 'Use digits with at most one comma or point.'
+  const unclear = unclearAmount(typed, unit)
+  if (unclear) return unclear
+  const grouped = unit === 'reps' && GROUPED.test(typed)
   const n = Number(grouped ? joined(typed) : typed.replace(',', '.'))
-  if (n >= 100_000) return null
-  if (unit === 'reps' && !Number.isInteger(n)) return null
+  if (n >= 100_000) return 'Enter a number below 100,000.'
+  if (n <= 0) return 'Enter a number above 0.'
+  if (unit === 'reps' && !Number.isInteger(n)) return 'Enter a whole number.'
   const r = Math.round(n * 100) / 100
-  return r > 0 ? r : null
+  return r > 0 ? r : 'That rounds to 0. Try 0.01 or more.'
+}
+
+/** Accepts "2.5" and "2,5", and reads "1,000" reps as a thousand. */
+export function parseAmount(text: string, unit?: Unit): number | null {
+  const result = readAmount(text, unit)
+  return typeof result === 'number' ? result : null
+}
+
+/** Why a non-empty amount could not be used. */
+export function amountError(text: string, unit?: Unit): string | null {
+  const result = readAmount(text, unit)
+  return typeof result === 'string' ? result : null
 }
 
 /** What to say when an amount could mean two things, such as "1,234" km. */

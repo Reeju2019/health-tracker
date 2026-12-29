@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { newId, parseAmount, unclearAmount, UNIT_LABEL } from '../lib/catalog.ts'
+import { amountError, newId, parseAmount, UNIT_LABEL } from '../lib/catalog.ts'
 import { addDays, type Day } from '../lib/dates.ts'
 import { dayProgress, doneOn, quickAdds, remaining, replan, stagesDone } from '../lib/engine.ts'
 import type { AppState, Exercise } from '../lib/types.ts'
@@ -116,7 +116,7 @@ function LogDialog({ state, today, exercise, update, onClose }: { state: AppStat
         onSubmit={(e) => {
           e.preventDefault()
           const amount = parseAmount(text, exercise.unit)
-          if (!amount) return setError(unclearAmount(text, exercise.unit) ?? (exercise.unit === 'reps' ? 'Enter a whole number.' : 'Enter a number.'))
+          if (!amount) return setError(amountError(text, exercise.unit) ?? (exercise.unit === 'reps' ? 'Enter a whole number.' : 'Enter a number.'))
           change((s) => addLog(s, day, exercise.id, amount))
           onClose()
         }}
