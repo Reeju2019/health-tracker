@@ -3,7 +3,8 @@ import { parseAmount, PRESETS, unclearAmount, UNIT_LABEL } from '../lib/catalog.
 import { saveBackup } from '../lib/backup.ts'
 import type { Day } from '../lib/dates.ts'
 import { goalExercises, replan } from '../lib/engine.ts'
-import { emptyState, STORAGE_KEY } from '../lib/storage.ts'
+import { eraseData } from '../lib/recovery.ts'
+import { emptyState } from '../lib/storage.ts'
 import type { AppState, Exercise } from '../lib/types.ts'
 import type { Update } from '../lib/useStore.ts'
 import { Dialog } from './Dialog.tsx'
@@ -11,6 +12,7 @@ import { ExerciseForm } from './ExerciseForm.tsx'
 import { DayPicker, NumberField } from './Fields.tsx'
 import { TooFewDays } from './Goals.tsx'
 import { Figure } from './Icon.tsx'
+import { OldData } from './OldData.tsx'
 import { RestoreButton } from './Restore.tsx'
 
 export function Settings({ state, today, update }: { state: AppState; today: Day; update: Update }) {
@@ -67,6 +69,8 @@ export function Settings({ state, today, update }: { state: AppState; today: Day
           <TooFewDays key={g.id} state={state} goal={g} update={update} />
         ))}
       </section>
+      {/* Removing a copy can free enough room to save the new setup. */}
+      <OldData onRemove={() => update((s) => ({ ...s }))} />
       <section>
         <h2>Backup</h2>
         <p>Your data is only on this phone. Removing the app erases it, so save a backup now and then. Backups do not include your PDFs.</p>
@@ -75,15 +79,14 @@ export function Settings({ state, today, update }: { state: AppState; today: Day
         <RestoreButton onRestore={(next) => update(() => next)} />
         {erasing ? (
           <div className="note">
-            <p>Erase all goals, activity and weights from this phone? Only a backup file can bring them back. Your PDFs stay.</p>
+            <p>Erase all goals, activity, weights and old copies from this phone? Only saved files will remain. Your PDFs stay.</p>
             <div className="actions">
               <button type="button" className="secondary" onClick={() => setErasing(false)}>Keep my data</button>
               <button
                 type="button"
                 className="danger"
                 onClick={() => {
-                  localStorage.removeItem(STORAGE_KEY)
-                  localStorage.removeItem(`${STORAGE_KEY}:unreadable`)
+                  eraseData(localStorage)
                   update(() => emptyState())
                 }}
               >

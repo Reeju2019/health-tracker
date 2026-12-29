@@ -29,9 +29,7 @@ export default function App() {
 
   const warning = problem && (
     <p className="banner" role="alert">
-      {problem === 'save'
-        ? 'The phone is not letting the app save. New activity will be lost when you close it.'
-        : 'Your saved data could not be read. It was set aside, and you can load a backup.'}
+      The phone is not letting the app save. New activity will be lost when you close it.
     </p>
   )
 

@@ -7,6 +7,7 @@ import type { AppState, Goal, Unit } from '../lib/types.ts'
 import { DayPicker } from './Fields.tsx'
 import { GoalForm } from './GoalForm.tsx'
 import { Figure } from './Icon.tsx'
+import { OldData } from './OldData.tsx'
 import { RestoreButton } from './Restore.tsx'
 
 interface Row {
@@ -57,6 +58,7 @@ export function Setup({ today, onDone }: { today: Day; onDone: (state: AppState)
       <p className="hint">Step {step + 1} of 3</p>
       {step === 0 && (
         <>
+          <OldData />
           <h1>What do you like to do?</h1>
           <p>Pick your exercises and enter what you can comfortably do in a day now. You can change them later.</p>
           <ul className="rows">

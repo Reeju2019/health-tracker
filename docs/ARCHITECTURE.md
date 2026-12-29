@@ -10,7 +10,7 @@ The screens are a React app. Capacitor packs them into an Android app and gives 
 | `src/lib/storage.ts`, `useStore.ts` | Goals, activity and weights: checking, loading and saving. |
 | `src/lib/books.ts`, `useBooks.ts` | The PDF list, and copying PDFs into the app. |
 | `src/lib/pdf.ts` | Opens a stored PDF with PDF.js. |
-| `src/lib/backup.ts` | Saves a backup file. |
+| `src/lib/backup.ts`, `recovery.ts` | Saves backups and keeps unreadable text available for export. |
 | `src/lib/back.ts` | Decides what Android's back gesture closes. |
 | `src/components/` | One file per screen or shared control. `Reader.tsx` is the PDF reader. |
 | `scripts/copy-pdfjs.mjs` | Copies PDF.js fonts and image decoders into the app before each build. |
@@ -23,6 +23,7 @@ The screens are a React app. Capacitor packs them into an Android app and gives 
 | Data | Place |
 | --- | --- |
 | Goals, activity, weights, daily plans | `localStorage`, key `health-tracker:v1` |
+| Unreadable text | `health-tracker:v1:unreadable` and numbered copies ending in `:1`, `:2`, etc. |
 | PDF list: title, size, last page, small cover | `localStorage`, key `health-tracker:books:v1` |
 | PDF files | The app's private folder, `books/<id>.pdf` |
 

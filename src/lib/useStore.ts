@@ -1,27 +1,24 @@
 import { useCallback, useEffect, useState } from 'react'
 import { dayOf, type Day } from './dates.ts'
 import { ensurePlans } from './engine.ts'
+import { readSaved } from './recovery.ts'
 import { emptyState, parseState, STORAGE_KEY } from './storage.ts'
 import type { AppState } from './types.ts'
 
-type Problem = 'save' | 'read' | null
+type Problem = 'save' | null
 
 function load(): { state: AppState; problem: Problem } {
   try {
-    const text = localStorage.getItem(STORAGE_KEY)
-    if (!text) return { state: emptyState(), problem: null }
-    const state = parseState(text)
-    if (state) return { state, problem: null }
-    // Keep data we cannot read, so that it is never written over.
-    localStorage.setItem(`${STORAGE_KEY}:unreadable`, text)
-    return { state: emptyState(), problem: 'read' }
+    return { state: readSaved(localStorage) ?? emptyState(), problem: null }
   } catch {
     return { state: emptyState(), problem: 'save' }
   }
 }
 
-function save(state: AppState): boolean {
+function save(state: AppState, problem: Problem): boolean {
   try {
+    // Retry setting aside the original before letting setup replace it.
+    if (problem) readSaved(localStorage)
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state))
     return true
   } catch {
@@ -50,11 +47,11 @@ export function useStore() {
   // Save after each change.
   useEffect(() => {
     if (!state.ready) return
-    const ok = save(state)
+    const ok = save(state, problem)
     // Whether the browser accepted the save is only known here.
     // oxlint-disable-next-line react/set-state-in-effect
     set((old) => (ok === (old.problem !== 'save') ? old : { ...old, problem: ok ? null : 'save' }))
-  }, [state])
+  }, [state, problem])
 
   // A new day can start while the app is open or in the background.
   useEffect(() => {

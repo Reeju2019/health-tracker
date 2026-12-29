@@ -365,6 +365,23 @@ const steps = {
     }
     await send('Emulation.clearDeviceMetricsOverride')
   },
+  async 'old data can still be saved after setup and a restart'() {
+    const broken = '{"unfinished": "café"'
+    await run(`localStorage['health-tracker:v1'] = ${text(broken)}`)
+    await restart()
+    await sees('Save the old data as a file')
+    await tap('Next')
+    await tap('Next')
+    await tap('Skip for now')
+    await restart()
+    await tap('Setup')
+    await tap('Save the old data as a file')
+    await sees('Saved in your phone')
+    const name = await run(`document.body.innerText.match(/health-tracker-old-\\d+\\.txt/)[0]`)
+    const saved = adb('shell', 'cat', `/sdcard/Download/${name}`)
+    adb('shell', 'rm', `/sdcard/Download/${name}`)
+    await check('the text is unchanged', String(saved === broken))
+  },
 }
 
 adb('shell', 'am', 'force-stop', APP)
