@@ -31,7 +31,8 @@ for (const scale of ['1.0', '1.3', '1.5', '2.0']) {
   await wait(1500)
   await open()
   await run(`localStorage['health-tracker:v1'] = ${JSON.stringify(JSON.stringify(seed))}; location.reload()`)
-  await wait(2500)
+  for (let i = 0; i < 40 && (await run(`!!document.querySelector('.cards')`)) !== true; i++) await wait(250)
+  await wait(500)
   console.log(`TEXT ${scale}`, await run(`(async () => {
     const out = [innerWidth + 'x' + innerHeight, 'h1 ' + getComputedStyle(document.querySelector('h1')).fontSize]
     for (const e of document.querySelectorAll('.adds button')) if (e.scrollWidth > e.clientWidth + 1 || e.scrollHeight > e.clientHeight + 1) out.push('cut ' + e.textContent + ' ' + e.scrollWidth + '>' + e.clientWidth + ' ' + e.scrollHeight + '>' + e.clientHeight)
