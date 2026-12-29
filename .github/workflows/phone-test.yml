@@ -48,3 +48,8 @@ jobs:
           adb install -r android/app/build/outputs/apk/debug/app-debug.apk
           sleep 20
           npm run test:phone
+      - name: Larger text and the screen lock
+        if: always()
+        run: |
+          export PATH="$ANDROID_HOME/platform-tools:$PATH"
+          timeout 240 node scripts/phone-look.mjs
