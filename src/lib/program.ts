@@ -17,6 +17,16 @@ export function planSize(part: FoundPart): string {
   return `${count(part.days.length, 'training day')} with ${count(names.size, 'exercise')}`
 }
 
+/** The video for each exercise, by its key. A PDF often links the same one every week, so the first counts. */
+export function videosOf(part: FoundPart): Map<string, string> {
+  const videos = new Map<string, string>()
+  for (const i of part.days.flatMap((d) => d.items)) {
+    const key = exerciseKey(i)
+    if (i.video && !videos.has(key)) videos.set(key, i.video)
+  }
+  return videos
+}
+
 /** What the PDF asks for, such as "3 × 8–10" or "2 × 30 s". */
 export function workText(work: Work[], unit: Unit): string {
   return work
@@ -43,6 +53,7 @@ export interface Choice {
 export function startProgram(state: AppState, book: { id: string; title: string }, { part, off, first }: Choice, id: string, today: Day): AppState {
   const exercises = withoutProgram(state)
   const ids = new Map<string, string>()
+  const videos = videosOf(part)
   const days: ProgramDay[] = part.days.map((d) => ({
     name: d.name,
     week: d.week,
@@ -57,7 +68,9 @@ export function startProgram(state: AppState, book: { id: string; title: string 
           const preset = PRESETS.find((p) => exerciseKey(p) === key && !exercises.some((e) => e.id === p.id))
           exercises.push({ id: preset?.id ?? `pdf:${key}`, name, unit: item.unit, level: workRange(item.work).low, removed: false, program: true })
         } else if (exercises[at].removed) exercises[at] = { ...exercises[at], removed: false, program: true }
-        ids.set(key, exercises[at < 0 ? exercises.length - 1 : at].id)
+        const now = at < 0 ? exercises.length - 1 : at
+        if (videos.has(key)) exercises[now] = { ...exercises[now], video: videos.get(key) }
+        ids.set(key, exercises[now].id)
       }
       return { exerciseId: ids.get(key)!, work: item.work }
     }),
@@ -113,7 +126,7 @@ export function programPart(state: AppState): FoundPart {
       ...d,
       items: d.items.map((i) => {
         const e = state.exercises.find((x) => x.id === i.exerciseId)
-        return { name: e?.name ?? 'Exercise', unit: e?.unit ?? 'reps', work: i.work }
+        return { name: e?.name ?? 'Exercise', unit: e?.unit ?? 'reps', work: i.work, ...(e?.video && { video: e.video }) }
       }),
     })),
   }

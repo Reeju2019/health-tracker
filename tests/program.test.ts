@@ -66,6 +66,17 @@ test('an exercise that the owner removes is not asked for by the plan', () => {
   assert.deepEqual(parseState(JSON.stringify(after)), after)
 })
 
+test('videos come with the exercises, and only YouTube videos are kept', () => {
+  const linked: FoundPart = { name: '', days: [{ name: 'A', week: null, items: [{ ...item('Row', sets(3, 8)), video: 'aaaaaaaaaaa' }, { ...item('Push up', sets(3, 8)), video: 'bbbbbbbbbbb?t=30' }] }] }
+  const s = start([], { part: { ...linked, days: [{ ...linked.days[0], items: [item('Row', sets(3, 8))] }, ...linked.days] } })
+  assert.deepEqual(s.exercises.map((e) => [e.id, e.video]), [['pushups', 'bbbbbbbbbbb?t=30'], ['walking', undefined], ['pdf:reps:row', 'aaaaaaaaaaa']])
+  assert.deepEqual(programPart(s).days[1].items.map((i) => i.video), ['aaaaaaaaaaa', 'bbbbbbbbbbb?t=30'])
+  assert.deepEqual(parseState(JSON.stringify(s)), s)
+  for (const video of ['https://example.com', 'aaaaaaaaaaa/../x', 5, '']) {
+    assert.equal(parseState(JSON.stringify({ ...s, exercises: s.exercises.map((e) => ({ ...e, video })) })), null, String(video))
+  }
+})
+
 test('training days come one after another, and one that was not touched comes again', () => {
   let s = live(start(), 0, 1, 1)
   assert.equal(trainingIndex(s, day(1)), 1)

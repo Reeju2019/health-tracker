@@ -15,7 +15,7 @@ The screens are Today (targets and logging), Goals, PDFs, and Setup (exercises, 
 
 ## Rules that do not bend
 
-1. **Offline.** No network calls, analytics, ads or accounts. `AndroidManifest.xml` removes the internet permission on purpose.
+1. **Offline.** No network calls, analytics, ads or accounts. `AndroidManifest.xml` removes the internet permission on purpose. A video opens in YouTube or the browser, and only when the owner taps it.
 2. **Private.** Health data stays on the phone. Never commit health data, backup files, keys, or screenshots of real data.
 3. **No copyrighted material.** Never commit PDFs, or text, tables or images copied from training programs. Tests make their own PDFs.
 4. **Past days never change.** A day's targets are stored when the day starts. New rules apply from today on.
@@ -50,6 +50,7 @@ The test app is called "Health tracker (test)" and has its own data, so it never
 | How targets rise and ease | `src/lib/engine.ts`, with `tests/engine.test.ts` |
 | What is found in a PDF | `src/lib/findProgram.ts`, with `tests/findProgram.test.ts` |
 | Using a training plan from a PDF | `src/lib/program.ts`, `src/components/ProgramSheet.tsx`, with `tests/program.test.ts` |
+| The video button | `src/lib/video.ts`, `src/components/VideoLink.tsx`, with `tests/video.test.ts` |
 | What is stored | `src/lib/types.ts`, `src/lib/storage.ts` |
 | A screen | `src/components/`, `src/index.css` |
 | Adding or reading PDFs | `src/lib/books.ts`, `src/lib/pdf.ts`, `src/components/Reader.tsx` |
@@ -112,5 +113,6 @@ If you learned something that everyone needs, add it to this file instead.
 - A change reaches the phone's storage about a second after it is made. Force-stopping the app within that second can lose the last tap.
 - PDFs with a password cannot be added, and backups do not include PDFs.
 - The PDF reader shows pages as pictures: there is no text search or selection.
+- A video button hands an address to Android. The app cannot know whether the video still exists, or whether the phone is online.
 - Training plans are found with simple rules, for tables and lists in English and German. A scan has no text to read. An exercise without a number, such as "as many as possible", is left out, and weights, rest times and supersets are ignored.
 - Release builds are signed with the debug key of the computer that made them. Publishing in a store needs a proper key first, and Android will not accept it as an update to an app signed with another key.

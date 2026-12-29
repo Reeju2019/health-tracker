@@ -5,7 +5,7 @@
 A free Android app that turns fitness goals into small daily targets and keeps your training PDFs at hand. It works fully offline: the app does not even ask Android for internet access.
 
 <p>
-  <img src="docs/images/today.png" width="200" alt="Today screen: a mountain trail above four exercise cards" />
+  <img src="docs/images/today.png" width="200" alt="Today screen: a mountain trail above four exercises from a PDF, each with a video button" />
   <img src="docs/images/plan.png" width="200" alt="A training plan that the app found in a PDF, with its days, exercises, sets and reps" />
   <img src="docs/images/pdfs.png" width="200" alt="PDFs screen: two added PDFs, one of them in use as the training plan" />
   <img src="docs/images/reader.png" width="200" alt="A training table open in the PDF reader" />
@@ -16,6 +16,7 @@ A free Android app that turns fitness goals into small daily targets and keeps y
 - **Goals:** reach an amount in one day, reach a total by a date, be active some days a week, or reach a body weight. Several can run at once.
 - **Daily targets:** they start from what you can do now. A met target rises a little next time, a missed one eases, and missed work is never added on top.
 - **Training plans:** if one of your PDFs has a table or list with sets and reps, the app finds its training days and your daily targets follow them. You check the plan before it is used. Without a PDF, you pick your own exercises.
+- **Videos:** each exercise of a plan has a video button. It opens the YouTube video that your PDF links to, or a search when there is no link. This is the only thing that needs internet, and it happens in YouTube, not in the app.
 - **PDFs:** add your own programs from the phone or from Google Drive. They are copied into the app, and it remembers your page. Pinch or double-tap to zoom, swipe to turn pages. Files of around 100 MB work.
 - **Your data:** it stays on the phone. There is no account, server, tracking or advertising. Setup can save a backup file to Downloads and load it again. Backups do not include PDFs.
 

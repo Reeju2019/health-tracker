@@ -12,6 +12,8 @@ export interface Exercise {
   removed: boolean
   /** It came with the training plan of a PDF, and leaves with it. */
   program?: true
+  /** The YouTube video that a PDF names for it. See `videoId`. */
+  video?: string
 }
 
 /** Sets of one amount, such as 3 sets of 8 to 10. */

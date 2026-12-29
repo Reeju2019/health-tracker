@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { FoundPart } from '../lib/findProgram.ts'
-import { type Choice, count, dayName, exerciseKey, planSize, workText } from '../lib/program.ts'
+import { type Choice, count, dayName, exerciseKey, planSize, videosOf, workText } from '../lib/program.ts'
 import { Dialog } from './Dialog.tsx'
 import { Choices } from './Fields.tsx'
 
@@ -23,6 +23,7 @@ export function ProgramSheet(props: {
   const [stopping, setStopping] = useState(false)
   const part = parts[chosen]
   const exercises = [...new Map(part.days.flatMap((d) => d.items.map((i) => [exerciseKey(i), i.name]))).entries()]
+  const videos = videosOf(part).size
   const left = exercises.filter(([key]) => !off.includes(key)).length
   return (
     <Dialog title="Training plan" onClose={props.onClose}>
@@ -30,6 +31,7 @@ export function ProgramSheet(props: {
         <strong>{props.title}</strong>
         <br />
         {planSize(part)}
+        {videos > 0 && `, ${videos === exercises.length ? 'each' : videos} with a video`}
       </p>
       {parts.length > 1 && (
         <Choices

@@ -1,4 +1,5 @@
 import type { Unit, Work } from './types.ts'
+import { videoId } from './video.ts'
 
 /** One piece of text on a page, measured from the top left corner. */
 export interface Piece {
@@ -9,12 +10,16 @@ export interface Piece {
   size: number
   /** Written sideways, as a label next to a table. */
   turned?: boolean
+  /** The web address that this text links to. */
+  link?: string
 }
 
 export interface FoundItem {
   name: string
   unit: Unit
   work: Work[]
+  /** The YouTube video that the exercise's name links to. */
+  video?: string
 }
 
 export interface FoundDay {
@@ -128,6 +133,7 @@ function readSets(text: string): number | null {
 
 interface Cell {
   text: string
+  link?: string
   x: number
   right: number
   y: number
@@ -137,6 +143,14 @@ interface Line {
   y: number
   size: number
   cells: Cell[]
+}
+
+const videoIn = (cells: Cell[]) => {
+  for (const c of cells) {
+    const video = c.link && videoId(c.link)
+    if (video) return { video }
+  }
+  return {}
 }
 
 /** Put the pieces of a page back into lines, and each line into cells that are clearly apart. */
@@ -151,7 +165,7 @@ export function toLines(pieces: Piece[]): Line[] {
   })
   const lines: Line[] = []
   for (const p of kept.sort((a, b) => a.y - b.y || a.x - b.x)) {
-    const cell: Cell = { text: p.text, x: p.x, right: p.x + p.width, y: p.y, size: p.size }
+    const cell: Cell = { text: p.text, x: p.x, right: p.x + p.width, y: p.y, size: p.size, link: p.link }
     const line = lines.findLast((l) => Math.abs(l.y - p.y) < 0.35 * Math.min(l.size, p.size))
     if (line) line.cells.push(cell)
     else lines.push({ y: p.y, size: p.size, cells: [cell] })
@@ -165,6 +179,7 @@ export function toLines(pieces: Piece[]): Line[] {
       if (last && gap < 0.55 * size && !(/^[\d-]+$/.test(last.text.trim()) && /^\d+$/.test(c.text.trim()) && gap > 0.3 * size)) {
         last.text += (gap > 0.12 * size && !/\s$/.test(last.text) ? ' ' : '') + c.text
         last.right = Math.max(last.right, c.right)
+        last.link ??= c.link
       } else joined.push({ ...c })
     }
     line.cells = joined.map((c) => ({ ...c, text: flat(c.text) })).filter((c) => c.text)
@@ -290,7 +305,7 @@ function readRows(lines: Line[], t: Table): Row[] {
     const amount = readAmount(r.reps, t.unit)
     const sets = readSets(r.sets) ?? (amount && amount.unit !== 'reps' && !/\d/.test(r.sets) ? 1 : null)
     if (sets === null) return []
-    return [{ y: r.y, name, item: amount && { name, unit: amount.unit, work: [{ sets, low: amount.low, high: amount.high }] } }]
+    return [{ y: r.y, name, item: amount && { name, unit: amount.unit, work: [{ sets, low: amount.low, high: amount.high }], ...videoIn(r.names) } }]
   })
 }
 
@@ -356,7 +371,7 @@ function readLine(line: Line): FoundItem | null {
     name = cleanName(rest.split(/\s{2,}|\s+(?:with|at|@|then|mit|bei)\s+|[,(;|]|\s-\s/i)[0])
   }
   if (!/\p{L}{3}/u.test(name) || TALK.test(name) || /[.!?]/.test(name) || name.split(' ').length > 7 || /\d\s*(?:%|kg|kcal)/.test(name)) return null
-  return { name, unit, work: [work] }
+  return { name, unit, work: [work], ...videoIn(line.cells) }
 }
 
 interface Label {
@@ -417,8 +432,10 @@ function headingOf(lines: Line[]): string | null {
 /** Same exercise twice in a day, such as heavy and light sets, is one exercise with more work. */
 function addItem(day: FoundDay, item: FoundItem) {
   const twin = day.items.find((i) => i.unit === item.unit && nameKey(i.name) === nameKey(item.name))
-  if (twin) twin.work.push(...item.work)
-  else if (day.items.length < MAX_ITEMS) day.items.push({ ...item, work: [...item.work] })
+  if (twin) {
+    twin.work.push(...item.work)
+    twin.video ??= item.video
+  } else if (day.items.length < MAX_ITEMS) day.items.push({ ...item, work: [...item.work] })
 }
 
 const hasSame = (day: FoundDay, items: FoundItem[]) => items.some((i) => day.items.some((x) => nameKey(x.name) === nameKey(i.name)))

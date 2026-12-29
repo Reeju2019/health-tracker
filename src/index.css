@@ -56,10 +56,19 @@ nav :focus-visible { outline-color: var(--sun); outline-offset: -4px; }
 .cards li { padding: 8px 10px 10px; border-radius: 18px; background: #fff; }
 .cards li.full { background: var(--sun); }
 .cards li.more { grid-column: 1 / -1; padding: 0; background: none; color: #fff; text-align: center; }
-.card-head small { display: block; font-size: 14px; font-weight: 600; }
 .card-head { width: 100%; min-height: 48px; padding: 0; display: flex; align-items: center; gap: 8px; text-align: left; }
 .card-head span { display: block; font-size: 15px; font-weight: 600; line-height: 1.25; }
 .card-head strong { display: block; font-size: 17px; font-weight: 800; overflow-wrap: anywhere; }
+.card-head small { display: block; font-size: 14px; font-weight: 600; }
+.card-head b { font-weight: inherit; white-space: nowrap; }
+.card-top { position: relative; }
+/* The video button stands in the corner that the amounts leave free. */
+.watch .amounts { min-height: 44px; padding-left: 50px; }
+.watch .video { position: absolute; left: 0; bottom: 0; }
+.video { min-width: 44px; height: 44px; display: flex; align-items: center; color: inherit; }
+.video rect { fill: var(--red); }
+.video path { fill: #fff; }
+.video.secondary { height: auto; margin-top: 10px; padding-block: 8px; justify-content: center; gap: 10px; text-decoration: none; }
 .adds { margin-top: 6px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
 .adds.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .adds button { height: 46px; padding: 2px 0 0; border-radius: 12px; background: var(--mint); font-size: 18px; font-weight: 800; }

@@ -1,5 +1,6 @@
 import { isDay } from './dates.ts'
 import type { AppState, Goal, Program } from './types.ts'
+import { isVideo } from './video.ts'
 
 export const STORAGE_KEY = 'health-tracker:v1'
 
@@ -78,7 +79,8 @@ export function parseState(text: string): AppState | null {
         ['reps', 'km', 'min'].includes(e.unit as string) &&
         isAmount(e.level) &&
         typeof e.removed === 'boolean' &&
-        (e.program === undefined || e.program === true),
+        (e.program === undefined || e.program === true) &&
+        (e.video === undefined || isVideo(e.video)),
     ) &&
     all(s.goals, isGoal) &&
     all(s.logs, (l) => isId(l.id) && isDay(l.day) && isId(l.exerciseId) && isAmount(l.amount) && typeof l.at === 'number') &&

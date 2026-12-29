@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { Fragment, useState } from 'react'
 import { amountError, newId, parseAmount, PRESETS, UNIT_LABEL } from '../lib/catalog.ts'
 import { addDays, type Day } from '../lib/dates.ts'
 import { dayProgress, doneOn, quickAdds, remaining, replan, stagesDone, trainingIndex } from '../lib/engine.ts'
@@ -9,6 +9,7 @@ import { Dialog } from './Dialog.tsx'
 import { Choices, NumberField } from './Fields.tsx'
 import { Figure, Line } from './Icon.tsx'
 import { Trail } from './Trail.tsx'
+import { VideoLink } from './VideoLink.tsx'
 
 function addLog(state: AppState, day: Day, exerciseId: string, amount: number): AppState {
   if (!(amount > 0)) return state
@@ -75,16 +76,22 @@ export function Today({ state, today, update, onAddGoal }: { state: AppState; to
           const amount = doneOn(state, today, e.id)
           const full = target !== undefined && remaining(state, today, e.id) === 0
           const work = training?.items.find((i) => i.exerciseId === e.id)?.work
+          const fromPdf = work && target !== undefined
           return (
             <li key={e.id} className={full ? 'full' : ''}>
-              <button type="button" className="card-head" onClick={() => setOpen(e)} aria-label={`${e.name}: enter an exact amount`}>
-                {(!e.program || PRESETS.some((p) => p.id === e.id)) && <Figure id={e.id} />}
-                <span>
-                  <strong>{e.name}</strong>
-                  <span>{target === undefined ? `${amount} ${UNIT_LABEL[e.unit]}` : `${amount} of ${target} ${UNIT_LABEL[e.unit]}`}</span>
-                  {work && target !== undefined && <small>PDF: {workText(work, e.unit)}</small>}
-                </span>
-              </button>
+              <div className={fromPdf ? 'card-top watch' : 'card-top'}>
+                <button type="button" className="card-head" onClick={() => setOpen(e)} aria-label={`${e.name}: enter an exact amount`}>
+                  {!fromPdf && (!e.program || PRESETS.some((p) => p.id === e.id)) && <Figure id={e.id} />}
+                  <span>
+                    <strong>{e.name}</strong>
+                    <span className="amounts">
+                      {target === undefined ? `${amount} ${UNIT_LABEL[e.unit]}` : `${amount} of ${target} ${UNIT_LABEL[e.unit]}`}
+                      {fromPdf && <small>PDF: {workText(work, e.unit).split(', ').map((w, i) => <Fragment key={i}>{i > 0 && ', '}<b>{w}</b></Fragment>)}</small>}
+                    </span>
+                  </span>
+                </button>
+                {fromPdf && <VideoLink exercise={e} />}
+              </div>
               <div className={target === undefined ? 'adds two' : 'adds'}>
                 {quickAdds(e.unit, target ?? e.level, target === undefined ? undefined : work).map((n) => (
                   <button key={n} type="button" aria-label={`Add ${n} ${UNIT_LABEL[e.unit]} to ${e.name}`} onClick={() => update((s, d) => addLog(s, d, e.id, n))}>
@@ -149,6 +156,7 @@ function LogDialog({ state, today, exercise, update, onClose }: { state: AppStat
         {error && <p className="error" role="alert">{error}</p>}
         <button className="primary" type="submit">Add</button>
       </form>
+      <VideoLink exercise={exercise} wide />
       {logs.length > 0 && (
         <>
           <h3>Logged {when}</h3>

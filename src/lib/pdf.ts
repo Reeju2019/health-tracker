@@ -53,13 +53,25 @@ export async function drawCover(doc: PDFDocumentProxy): Promise<string> {
 
 async function readPage(doc: PDFDocumentProxy, number: number): Promise<Piece[]> {
   const page = await doc.getPage(number)
-  const { transform } = page.getViewport({ scale: 1 })
-  const { items } = await page.getTextContent()
+  const viewport = page.getViewport({ scale: 1 })
+  // Links are optional, so the text is still read when they cannot be.
+  const [{ items }, notes] = await Promise.all([page.getTextContent(), page.getAnnotations().catch(() => [])])
   page.cleanup()
+  const links = notes.flatMap(({ subtype, url, rect }) => {
+    if (subtype !== 'Link' || !url) return []
+    const [x1, y1] = viewport.convertToViewportPoint(rect[0], rect[1]) as number[]
+    const [x2, y2] = viewport.convertToViewportPoint(rect[2], rect[3]) as number[]
+    return [{ url, left: Math.min(x1, x2), right: Math.max(x1, x2), top: Math.min(y1, y2), bottom: Math.max(y1, y2) }]
+  })
   return items.flatMap((i) => {
     if (!('str' in i) || !i.str.trim()) return []
-    const [a, b, c, d, x, y] = Util.transform(transform, i.transform) as number[]
-    return [{ text: i.str, x, y, width: i.width, size: Math.hypot(c, d), turned: Math.abs(b) > Math.abs(a) }]
+    const [a, b, c, d, x, y] = Util.transform(viewport.transform, i.transform) as number[]
+    const size = Math.hypot(c, d)
+    // The text stands on y, so its middle is a little above.
+    const midX = x + i.width / 2
+    const midY = y - size * 0.3
+    const link = links.find((l) => midX >= l.left && midX <= l.right && midY >= l.top && midY <= l.bottom)?.url
+    return [{ text: i.str, x, y, width: i.width, size, turned: Math.abs(b) > Math.abs(a), link }]
   })
 }
 

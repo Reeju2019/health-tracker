@@ -39,6 +39,19 @@ test('joins names of two lines, ignores doubled text, and goes on with a table o
   assert.deepEqual(short(findProgram([[...first, ...first], second])), [['Workout A: Squat 3x5 | Chest supported row 3x8 | Plank 3x0.5-0.75min | Farmer walk 2x0.4km']])
 })
 
+test('takes the video that the name of an exercise links to', () => {
+  const linked = (piece: Piece, link: string): Piece => ({ ...piece, link })
+  const page = [
+    ...table(60, [40, 200, 260, 330], [['Exercise', 'Sets', 'Reps', 'Instead'], ['', '3', '8', ''], ['', '3', '10', ''], ['Calf raise', '3', '15', '']]),
+    linked(at(40, 80, 'Squat'), 'https://youtu.be/aaaaaaaaaaa?si=x'),
+    linked(at(330, 80, 'Leg press'), 'https://youtu.be/bbbbbbbbbbb'),
+    linked(at(40, 100, 'Row'), 'https://example.com/row'),
+  ]
+  assert.deepEqual(findProgram([page]).parts[0].days[0].items.map((i) => [i.name, i.video]), [['Squat', 'aaaaaaaaaaa'], ['Row', undefined], ['Calf raise', undefined]])
+  const lines = ['Push-ups 3 x 10', 'Dips 3 x 8', 'Rows 3 x 8'].map((t, i) => linked(at(40, 40 + i * 20, t), `https://www.youtube.com/watch?v=video-0000${i}`))
+  assert.deepEqual(findProgram([lines]).parts[0].days[0].items.map((i) => i.video), ['video-00000', 'video-00001', 'video-00002'])
+})
+
 test('reads simple lines, and repeats weeks that are named together', () => {
   const page = ['Weeks 1-2', 'Day 1 - Push', '• Push-ups 3 x 8-10', '• Dips – 3 sets of 8 reps', 'Day 2 - Run', '• Run 5 km', '• 3 sets of 20 jumping jacks', 'Week 3', 'Day 1 - Push', '• Push-ups 4x10', 'It is fine to do 2 sets of 10 when you are tired. Rest well.']
   const week = (n: number) => [`W${n} Day 1 - Push: Push-ups 3x8-10 | Dips 3x8`, `W${n} Day 2 - Run: Run 1x5km | Jumping jacks 3x20`]
