@@ -39,6 +39,7 @@ export default function App() {
         {warning}
         <Setup
           today={today}
+          library={library}
           onDone={(next) => {
             update(() => next)
             setTab('today')
@@ -71,7 +72,7 @@ export default function App() {
         />
       )}
       {tab === 'goals' && <Goals state={state} today={today} update={update} adding={adding} setAdding={setAdding} />}
-      {tab === 'books' && <Books library={library} onOpen={setReading} />}
+      {tab === 'books' && <Books library={library} state={state} update={update} onOpen={setReading} onToday={() => setTab('today')} />}
       {tab === 'setup' && <Settings state={state} today={today} update={update} />}
       <nav aria-label="Main">
         {TABS.map((t) => (

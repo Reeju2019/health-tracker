@@ -1,6 +1,7 @@
-import { getDocument, GlobalWorkerOptions, PDFDataRangeTransport, type PDFDocumentProxy } from 'pdfjs-dist/legacy/build/pdf.mjs'
+import { getDocument, GlobalWorkerOptions, PDFDataRangeTransport, type PDFDocumentProxy, Util } from 'pdfjs-dist/legacy/build/pdf.mjs'
 import workerUrl from 'pdfjs-dist/legacy/build/pdf.worker.min.mjs?worker&url'
 import { readPart } from './books.ts'
+import { findProgram, type Found, type Piece } from './findProgram.ts'
 
 GlobalWorkerOptions.workerSrc = workerUrl
 const asset = (path: string) => new URL(`pdfjs/${path}/`, document.baseURI).href
@@ -48,4 +49,32 @@ export async function drawCover(doc: PDFDocumentProxy): Promise<string> {
   canvas.height = Math.round(Math.min(viewport.height, 264))
   await page.render({ canvas, viewport }).promise
   return canvas.toDataURL('image/jpeg', 0.7)
+}
+
+async function readPage(doc: PDFDocumentProxy, number: number): Promise<Piece[]> {
+  const page = await doc.getPage(number)
+  const { transform } = page.getViewport({ scale: 1 })
+  const { items } = await page.getTextContent()
+  page.cleanup()
+  return items.flatMap((i) => {
+    if (!('str' in i) || !i.str.trim()) return []
+    const [a, b, c, d, x, y] = Util.transform(transform, i.transform) as number[]
+    return [{ text: i.str, x, y, width: i.width, size: Math.hypot(c, d), turned: Math.abs(b) > Math.abs(a) }]
+  })
+}
+
+/** Look through a stored PDF for a training plan. Pages are read one by one, so that large files work too. */
+export async function searchPdf(id: string, size: number, onProgress: (part: number) => void): Promise<Found> {
+  const { doc, close } = await openPdf(id, size)
+  try {
+    const pages: Piece[][] = []
+    for (let n = 1; n <= doc.numPages; n++) {
+      // A damaged page should not hide the others.
+      pages.push(await readPage(doc, n).catch(() => []))
+      onProgress(n / doc.numPages)
+    }
+    return findProgram(pages)
+  } finally {
+    close()
+  }
 }

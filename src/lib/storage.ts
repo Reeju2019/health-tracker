@@ -1,5 +1,5 @@
 import { isDay } from './dates.ts'
-import type { AppState, Goal } from './types.ts'
+import type { AppState, Goal, Program } from './types.ts'
 
 export const STORAGE_KEY = 'health-tracker:v1'
 
@@ -36,6 +36,25 @@ function isGoal(g: Obj): boolean {
   }
 }
 
+const isIndex = (v: unknown, length = Infinity): v is number => Number.isInteger(v) && Number(v) >= 0 && Number(v) < length
+
+function isProgram(p: unknown): p is Program {
+  if (!isObj(p) || !isId(p.id) || !isId(p.bookId) || typeof p.title !== 'string' || typeof p.push !== 'boolean') return false
+  const isWork = (w: Obj) => isIndex(w.sets) && w.sets > 0 && isAmount(w.low) && isAmount(w.high) && w.low <= w.high
+  const isItem = (i: Obj) => isId(i.exerciseId) && Array.isArray(i.work) && i.work.length > 0 && all(i.work, isWork)
+  return (
+    Array.isArray(p.days) &&
+    all(p.days, (d) => typeof d.name === 'string' && (d.week === null || isIndex(d.week)) && all(d.items, isItem)) &&
+    Array.isArray(p.off) &&
+    p.off.every(isId) &&
+    isObj(p.from) &&
+    isDay(p.from.day) &&
+    isIndex(p.from.index, p.days.length)
+  )
+}
+
+const isTraining = (t: unknown) => t === undefined || (isObj(t) && isId(t.program) && isIndex(t.index) && isAmounts(t.levels))
+
 /** Read saved text or a backup file. Returns null unless every part is sound. */
 export function parseState(text: string): AppState | null {
   let s: unknown
@@ -58,16 +77,18 @@ export function parseState(text: string): AppState | null {
         typeof e.name === 'string' &&
         ['reps', 'km', 'min'].includes(e.unit as string) &&
         isAmount(e.level) &&
-        typeof e.removed === 'boolean',
+        typeof e.removed === 'boolean' &&
+        (e.program === undefined || e.program === true),
     ) &&
     all(s.goals, isGoal) &&
     all(s.logs, (l) => isId(l.id) && isDay(l.day) && isId(l.exerciseId) && isAmount(l.amount) && typeof l.at === 'number') &&
     all(s.weights, (w) => isDay(w.day) && isAmount(w.kg)) &&
     isObj(s.plans) &&
     Object.entries(s.plans).every(
-      ([d, p]) => isDay(d) && isObj(p) && typeof p.rest === 'boolean' && isAmounts(p.tracks) && isAmounts(p.targets),
-    )
+      ([d, p]) => isDay(d) && isObj(p) && typeof p.rest === 'boolean' && isAmounts(p.tracks) && isAmounts(p.targets) && isTraining(p.training),
+    ) &&
+    (s.program === undefined || isProgram(s.program))
   if (!ok) return null
-  const { version, ready, activeDays, exercises, goals, logs, weights, plans } = s as unknown as AppState
-  return { version, ready, activeDays, exercises, goals, logs, weights, plans }
+  const { version, ready, activeDays, exercises, goals, logs, weights, plans, program } = s as unknown as AppState
+  return { version, ready, activeDays, exercises, goals, logs, weights, plans, ...(program && { program }) }
 }

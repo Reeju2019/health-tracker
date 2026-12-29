@@ -55,6 +55,8 @@ nav :focus-visible { outline-color: var(--sun); outline-offset: -4px; }
 .cards { position: relative; z-index: 1; flex: none; max-height: min(318px, 46dvh); overflow-y: auto; margin-top: -20px; padding: 12px; background: var(--ink); border-radius: 26px 26px 0 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .cards li { padding: 8px 10px 10px; border-radius: 18px; background: #fff; }
 .cards li.full { background: var(--sun); }
+.cards li.more { grid-column: 1 / -1; padding: 0; background: none; color: #fff; text-align: center; }
+.card-head small { display: block; font-size: 14px; font-weight: 600; }
 .card-head { width: 100%; min-height: 48px; padding: 0; display: flex; align-items: center; gap: 8px; text-align: left; }
 .card-head span { display: block; font-size: 15px; font-weight: 600; line-height: 1.25; }
 .card-head strong { display: block; font-size: 17px; font-weight: 800; overflow-wrap: anywhere; }
@@ -123,6 +125,24 @@ button:disabled { opacity: 0.45; cursor: default; }
 .book .pick span { display: flex; flex-direction: column; gap: 3px; }
 .book strong { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; font-size: 16px; font-weight: 800; line-height: 1.25; }
 .book small { margin: 0; color: var(--soft); }
+.book .plain { flex: none; padding: 0 6px; font-size: 15px; text-decoration: underline; text-underline-offset: 3px; }
+.book .used { flex: none; padding: 6px 10px 4px; border-radius: 12px; background: var(--sun); color: var(--ink); font-size: 14px; font-weight: 700; }
+
+/* A training plan */
+.plan-days { margin: 0; padding: 0; list-style: none; max-height: 44dvh; overflow-y: auto; border-radius: 16px; background: #edf4ef; }
+.plan-days > li + li { border-top: 2px solid #fff; }
+.plan-days summary { min-height: 48px; padding: 8px 14px; display: flex; align-items: center; justify-content: space-between; gap: 12px; cursor: pointer; }
+summary::-webkit-details-marker { display: none; }
+summary::after { content: ''; flex: none; width: 9px; height: 9px; margin: -5px 4px 0 0; border: solid currentColor; border-width: 0 2.6px 2.6px 0; transform: rotate(45deg); }
+details[open] > summary::after { margin-top: 5px; transform: rotate(225deg); }
+.plan-days summary small { margin-left: auto; }
+.leave-out > summary { min-height: 44px; display: flex; align-items: center; gap: 12px; font-weight: 700; cursor: pointer; }
+.plan-days summary small { flex: none; color: var(--soft); font-size: 15px; font-weight: 600; }
+.plan-days strong { overflow-wrap: anywhere; }
+.plan-days ul { padding: 0 14px 10px; }
+.plan-days ul li { display: flex; justify-content: space-between; gap: 12px; padding: 4px 0; font-size: 15px; font-weight: 600; }
+.plan-days ul li span + span { flex: none; max-width: 50%; text-align: right; }
+.plan-days .out { opacity: 0.55; text-decoration: line-through; }
 .reader { position: fixed; inset: 0; z-index: 5; display: flex; flex-direction: column; padding: var(--safe-top) var(--safe-right) 0 var(--safe-left); background: #fff; }
 .reader header { flex: none; display: flex; align-items: center; padding: 4px; }
 .reader h1 { flex: 1; font-size: 16px; font-weight: 800; letter-spacing: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

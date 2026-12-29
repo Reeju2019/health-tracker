@@ -1,11 +1,24 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { type Book, BOOKS_KEY, deleteFile, looksLikePdf, parseBooks, removeStrays, storeFile, titleOf } from './books.ts'
 import { newId } from './catalog.ts'
+import type { Found } from './findProgram.ts'
 
 export interface Adding {
   title: string
   part: number
 }
+
+/** A PDF whose text was searched for a training plan. */
+export interface Search {
+  book: Book
+  found: Found
+}
+
+/** Why a PDF gives no training plan. */
+export const nothingFound = ({ book, found }: Search) =>
+  found.hasText
+    ? `No training plan was found in ${book.title}. The app looks for exercises with sets and reps, such as 3 x 10. You can still read the PDF.`
+    : `${book.title} has no text that the app can read, so it is probably a scan. You can still read the PDF.`
 
 const load = () => {
   try {
@@ -21,6 +34,9 @@ export function useBooks() {
   const [problems, setProblems] = useState<string[]>([])
   const current = useRef(books)
   const busy = useRef(false)
+  const [searching, setSearching] = useState<(Adding & { id: string }) | null>(null)
+  const [searches, setSearches] = useState<Search[]>([])
+  const queue = useRef<Promise<unknown>>(Promise.resolve())
 
   const change = useCallback((next: Book[]) => {
     localStorage.setItem(BOOKS_KEY, JSON.stringify(next))
@@ -32,9 +48,36 @@ export function useBooks() {
     if (!busy.current) void removeStrays(current.current)
   }, [])
 
-  const add = async (files: File[]) => {
-    if (busy.current || !files.length) return
+  /** Search one PDF after the other for a training plan. */
+  const search = useCallback((book: Book): Promise<Search | null> => {
+    const run = async () => {
+      if (!current.current.some((b) => b.id === book.id)) return null
+      setSearching({ id: book.id, title: book.title, part: 0 })
+      try {
+        const { searchPdf } = await import('./pdf.ts')
+        const found = await searchPdf(book.id, book.size, (part) => setSearching({ id: book.id, title: book.title, part }))
+        if (!current.current.some((b) => b.id === book.id)) return null
+        const result = { book, found }
+        setSearches((list) => [...list.filter((s) => s.book.id !== book.id), result])
+        return result
+      } catch {
+        setProblems((list) => [...list, `${book.title} could not be searched for exercises. Try it again from the list.`])
+        return null
+      } finally {
+        setSearching(null)
+      }
+    }
+    const next = queue.current.then(run)
+    queue.current = next
+    return next
+  }, [])
+
+  const forget = (id: string) => setSearches((list) => list.filter((s) => s.book.id !== id))
+
+  const add = async (files: File[]): Promise<Book[]> => {
+    if (busy.current || !files.length) return []
     busy.current = true
+    const added: Book[] = []
     const found: string[] = []
     setProblems([])
     for (const file of files) {
@@ -55,7 +98,9 @@ export function useBooks() {
         const { doc, close } = await openPdf(id, file.size)
         try {
           const cover = await drawCover(doc).catch(() => '')
-          change([{ id, title, size: file.size, pages: doc.numPages, lastPage: 1, cover }, ...current.current])
+          const book = { id, title, size: file.size, pages: doc.numPages, lastPage: 1, cover }
+          change([book, ...current.current])
+          added.push(book)
         } finally {
           close()
         }
@@ -74,10 +119,12 @@ export function useBooks() {
     setProblems(found)
     setAdding(null)
     busy.current = false
+    return added
   }
 
   const remove = (id: string) => {
     change(current.current.filter((b) => b.id !== id))
+    forget(id)
     void deleteFile(id)
   }
 
@@ -86,7 +133,7 @@ export function useBooks() {
     [change],
   )
 
-  return { books, adding, problems, add, remove, setPage }
+  return { books, adding, problems, add, remove, setPage, search, searching, searches, forget }
 }
 
 export type Library = ReturnType<typeof useBooks>

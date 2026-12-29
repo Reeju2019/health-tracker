@@ -15,6 +15,9 @@ export const PRESETS: Preset[] = [
   { id: 'running', name: 'Running', unit: 'km', level: 1, timed: true },
 ]
 
+/** What the app starts with when there is no PDF. */
+export const DEFAULTS = ['pushups', 'squats', 'situps', 'walking']
+
 export const newId = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`
 
 // Recognise a minus sign so negative numbers get the lower-bound message.

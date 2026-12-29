@@ -1,12 +1,13 @@
 import { useState } from 'react'
 import { amountError, parseAmount, UNIT_LABEL } from '../lib/catalog.ts'
 import { addDays, type Day, daysBetween, formatDay, weekStart } from '../lib/dates.ts'
-import { bestDay, consistencyDays, dayProgress, forecast, goalExercises, goalReached, latestWeight, lowerToActiveDays, needsMoreDays, replan, stagesDone, totalBetween } from '../lib/engine.ts'
+import { bestDay, consistencyDays, dayProgress, followsProgram, forecast, goalExercises, goalReached, latestWeight, lowerToActiveDays, needsMoreDays, replan, stagesDone, totalBetween } from '../lib/engine.ts'
 import type { AppState, BodyGoal, Goal } from '../lib/types.ts'
 import type { Update } from '../lib/useStore.ts'
 import { Dialog } from './Dialog.tsx'
 import { NumberField } from './Fields.tsx'
 import { GoalForm } from './GoalForm.tsx'
+import { Program } from './Program.tsx'
 
 export function Goals(props: { state: AppState; today: Day; update: Update; adding: boolean; setAdding: (on: boolean) => void }) {
   const { state, today, update } = props
@@ -15,7 +16,8 @@ export function Goals(props: { state: AppState; today: Day; update: Update; addi
     <main className="page">
       <h1>Goals</h1>
       <Route state={state} today={today} />
-      {!state.goals.length && <p>No goals yet. Add one and your daily targets start today.</p>}
+      <Program state={state} today={today} update={update} />
+      {!state.goals.length && <p>{state.program ? 'Your plan gives you targets. You can add a goal of your own to it.' : 'No goals yet. Add one and your daily targets start today.'}</p>}
       {state.goals.map((g) => (
         <GoalCard key={g.id} goal={g} state={state} today={today} update={update} />
       ))}
@@ -55,7 +57,7 @@ export function TooFewDays({ state, goal, update }: { state: AppState; goal: Goa
   if (!needsMoreDays(state, goal)) return null
   const count = state.activeDays.filter(Boolean).length
   const days = `${count} ${count === 1 ? 'day' : 'days'}`
-  const names = Object.keys(goal.exercises).map((id) => state.exercises.find((e) => e.id === id)?.name ?? 'Exercise')
+  const names = state.program ? [state.program.title] : Object.keys(goal.exercises).map((id) => state.exercises.find((e) => e.id === id)?.name ?? 'Exercise')
   return (
     <div className="note" role="status">
       <p>
@@ -118,7 +120,8 @@ function GoalCard({ goal, state, today, update }: { goal: Goal; state: AppState;
   const tomorrow = addDays(today, 1)
   const name = (id: string) => state.exercises.find((e) => e.id === id)?.name ?? 'Exercise'
   const included = Object.keys(goalExercises(goal))
-  const paused = included.every((id) => state.exercises.find((e) => e.id === id)?.removed !== false)
+  const follows = followsProgram(state, goal)
+  const paused = !follows && included.every((id) => state.exercises.find((e) => e.id === id)?.removed !== false)
   const reached = goalReached(state, goal, today)
   const change = (part: { by?: Day; push?: boolean }) =>
     update((s, now) => replan({ ...s, goals: s.goals.map((g) => (g.id === goal.id ? ({ ...g, ...part } as Goal) : g)) }, now))
@@ -161,6 +164,7 @@ function GoalCard({ goal, state, today, update }: { goal: Goal; state: AppState;
       <h2>{title}</h2>
       <div className="bar" aria-hidden="true"><i style={{ width: `${part * 100}%` }} /></div>
       <p>{status}</p>
+      {follows && <p className="hint">The exercises of {state.program!.title} count for this goal while you use that plan.</p>}
       <TooFewDays state={state} goal={goal} update={update} />
       {paused && <p className="note">Paused, because its exercises were removed. Add one back in Setup to go on.</p>}
       {goal.type !== 'consistency' && !paused && (

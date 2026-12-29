@@ -14,14 +14,16 @@ const TYPES: { value: Goal['type']; label: string; hint: string }[] = [
 
 export function GoalForm(props: { state: AppState; today: Day; onSave: (goal: Goal) => void; saveLabel: string }) {
   const { state, today } = props
-  const exercises = state.exercises.filter((e) => !e.removed)
+  // The owner's own exercises first: a PDF can bring many more.
+  const exercises = state.exercises.filter((e) => !e.removed).sort((a, b) => Number(a.program ?? false) - Number(b.program ?? false))
+  const own = exercises.filter((e) => !e.program)
   const activeCount = state.activeDays.filter(Boolean).length
   const [type, setType] = useState<Goal['type']>('exercise')
   const [exerciseId, setExerciseId] = useState(exercises[0]?.id ?? '')
   const [target, setTarget] = useState('')
   const [by, setBy] = useState(addDays(today, 56))
   const [perWeek, setPerWeek] = useState(Math.min(3, activeCount))
-  const [picked, setPicked] = useState<string[]>(exercises.map((e) => e.id))
+  const [picked, setPicked] = useState<string[]>(own.map((e) => e.id))
   const [startKg, setStartKg] = useState(String(latestWeight(state) ?? ''))
   const [targetKg, setTargetKg] = useState('')
   const [tried, setTried] = useState(false)
@@ -45,7 +47,7 @@ export function GoalForm(props: { state: AppState; today: Day; onSave: (goal: Go
       if (type === 'exercise' && amount <= from) return `You can already do about ${from} ${UNIT_LABEL[unit]}. Aim a little higher.`
       return { id, type, start: today, exerciseId: ex.id, target: amount, from, by, push: false }
     }
-    if (!picked.length) return 'Choose at least one exercise.'
+    if (!picked.length && !state.program) return 'Choose at least one exercise.'
     if (type === 'consistency') return { id, type, start: today, daysPerWeek: perWeek, exercises: levels }
     const a = parseAmount(startKg)
     const b = parseAmount(targetKg)
@@ -95,13 +97,22 @@ export function GoalForm(props: { state: AppState; today: Day; onSave: (goal: Go
 
       {(type === 'exercise' || type === 'volume') && (
         <>
-          <Choices
-            legend="Exercise"
-            name={`exercise-${id}`}
-            value={exerciseId}
-            options={exercises.map((e) => ({ value: e.id, label: e.name }))}
-            onChange={setExerciseId}
-          />
+          {exercises.length > 12 ? (
+            <div className="field">
+              <label htmlFor="goal-exercise">Exercise</label>
+              <select id="goal-exercise" value={exerciseId} onChange={(e) => setExerciseId(e.target.value)}>
+                {exercises.map((e) => <option key={e.id} value={e.id}>{e.name}</option>)}
+              </select>
+            </div>
+          ) : (
+            <Choices
+              legend="Exercise"
+              name={`exercise-${id}`}
+              value={exerciseId}
+              options={exercises.map((e) => ({ value: e.id, label: e.name }))}
+              onChange={setExerciseId}
+            />
+          )}
           <NumberField
             id="goal-target"
             label={type === 'exercise' ? 'Amount to reach in one day' : 'Total to reach'}
@@ -127,11 +138,14 @@ export function GoalForm(props: { state: AppState; today: Day; onSave: (goal: Go
           onChange={setPerWeek}
         />
       )}
-      {(type === 'consistency' || type === 'body') && (
+      {(type === 'consistency' || type === 'body') && state.program && (
+        <p className="note">The exercises of {state.program.title} count for this goal. Without that plan, {own.length ? 'your other exercises do' : 'the ones the app starts with do'}.</p>
+      )}
+      {(type === 'consistency' || type === 'body') && !state.program && (
         <fieldset className="choices">
           <legend>Exercises that count</legend>
           <div>
-            {exercises.map((e) => (
+            {own.map((e) => (
               <label key={e.id}>
                 <input
                   type="checkbox"

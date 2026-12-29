@@ -13,6 +13,7 @@ import { DayPicker, NumberField } from './Fields.tsx'
 import { TooFewDays } from './Goals.tsx'
 import { Figure } from './Icon.tsx'
 import { OldData } from './OldData.tsx'
+import { Program } from './Program.tsx'
 import { RestoreButton } from './Restore.tsx'
 
 export function Settings({ state, today, update }: { state: AppState; today: Day; update: Update }) {
@@ -20,7 +21,7 @@ export function Settings({ state, today, update }: { state: AppState; today: Day
   const [adding, setAdding] = useState(false)
   const [erasing, setErasing] = useState(false)
   const [saved, setSaved] = useState('')
-  const current = state.exercises.filter((e) => !e.removed)
+  const current = state.exercises.filter((e) => !e.removed && !e.program)
   const removed = state.exercises.filter((e) => e.removed)
   const unused = PRESETS.filter((p) => !state.exercises.some((e) => e.id === p.id))
   const setExercises = (f: (list: Exercise[]) => Exercise[]) => update((s, now) => replan({ ...s, exercises: f(s.exercises) }, now))
@@ -29,8 +30,9 @@ export function Settings({ state, today, update }: { state: AppState; today: Day
   return (
     <main className="page">
       <h1>Setup</h1>
+      <Program state={state} today={today} update={update} />
       <section>
-        <h2>Exercises</h2>
+        <h2>{state.program ? 'Your other exercises' : 'Exercises'}</h2>
         <ul className="rows">
           {current.map((e) => (
             <li key={e.id} className="on">
@@ -60,7 +62,7 @@ export function Settings({ state, today, update }: { state: AppState; today: Day
           </>
         )}
         <button type="button" className="secondary" onClick={() => setAdding(true)}>Add your own exercise</button>
-        <p className="hint">A new exercise gets targets once a goal uses it.</p>
+        <p className="hint">A new exercise gets targets once a goal uses it.{!state.program && ' To take exercises from a training PDF, add it under PDFs.'}</p>
       </section>
       <section>
         <DayPicker days={state.activeDays} onChange={(activeDays) => update((s, now) => replan({ ...s, activeDays }, now))} />

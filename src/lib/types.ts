@@ -10,6 +10,36 @@ export interface Exercise {
   level: number
   /** Removed exercises stay here so their history keeps its name. */
   removed: boolean
+  /** It came with the training plan of a PDF, and leaves with it. */
+  program?: true
+}
+
+/** Sets of one amount, such as 3 sets of 8 to 10. */
+export interface Work {
+  sets: number
+  low: number
+  high: number
+}
+
+export interface ProgramDay {
+  name: string
+  week: number | null
+  items: { exerciseId: string; work: Work[] }[]
+}
+
+/** The training plan that was found in one of the owner's PDFs. Its days come one after another. */
+export interface Program {
+  id: string
+  /** The PDF that it came from. */
+  bookId: string
+  title: string
+  days: ProgramDay[]
+  /** Exercises that the owner leaves out. */
+  off: string[]
+  /** Whether targets may rise above what the PDF asks for. */
+  push: boolean
+  /** The training day to go on with, from this date on. */
+  from: { day: Day; index: number }
 }
 
 interface GoalBase {
@@ -76,6 +106,8 @@ export interface Plan {
   tracks: Record<string, number>
   /** What was asked for, per exercise. */
   targets: Record<string, number>
+  /** The training day of a PDF that was asked for, with the unrounded level of each exercise. */
+  training?: { program: string; index: number; levels: Record<string, number> }
 }
 
 export interface AppState {
@@ -88,4 +120,6 @@ export interface AppState {
   logs: Log[]
   weights: Weight[]
   plans: Record<Day, Plan>
+  /** Missing without a PDF. Then goals use the exercises from Setup. */
+  program?: Program
 }

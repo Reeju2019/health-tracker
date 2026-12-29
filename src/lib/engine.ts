@@ -1,5 +1,5 @@
 import { addDays, type Day, weekday, weekStart } from './dates.ts'
-import type { AppState, ConsistencyGoal, ExerciseGoal, Goal, Plan, Unit, VolumeGoal } from './types.ts'
+import type { AppState, ConsistencyGoal, ExerciseGoal, Goal, Plan, Program, Unit, VolumeGoal, Work } from './types.ts'
 
 /** Smallest amount worth asking for or changing, per unit. */
 export const STEP: Record<Unit, number> = { reps: 1, km: 0.1, min: 1 }
@@ -49,6 +49,8 @@ export function bestDay(state: AppState, exerciseId: string, from: Day): number 
   return tidy(Math.max(0, ...byDay.values()))
 }
 
+const unitOf = (state: AppState, id: string): Unit => state.exercises.find((e) => e.id === id)?.unit ?? 'reps'
+
 const isActive = (state: AppState, day: Day) => state.activeDays[weekday(day)]
 
 /** Active days from `from` to `to`, both included; never less than 1. */
@@ -77,12 +79,16 @@ export function consistencyDays(state: AppState, goal: Goal, monday: Day, before
   let n = 0
   for (let d = monday; d < before && d < addDays(monday, 7); d = addDays(d, 1)) {
     const plan = state.plans[d]
-    const won = Object.keys(goalExercises(goal)).some((id) => {
-      const track = plan?.tracks[trackKey(goal, id)]
-      const unit = state.exercises.find((e) => e.id === id)?.unit ?? 'reps'
+    const met = (id: string, level: number | undefined) => {
       const done = doneOn(state, d, id)
-      return done > 0 && done >= (track === undefined ? 0 : roundTo(track, unit)) - EPS
-    })
+      const asked = level === undefined ? 0 : Math.min(roundTo(level, unitOf(state, id)), plan?.targets[id] ?? Infinity)
+      return done > 0 && done >= asked - EPS
+    }
+    // With a training plan from a PDF, its exercises count. The goal's own ones still do, from its first target up.
+    const training = plan?.training
+    const won =
+      Object.entries(goalExercises(goal)).some(([id, start]) => met(id, plan?.tracks[trackKey(goal, id)] ?? (training && start / 2))) ||
+      Object.entries(training?.levels ?? {}).some(([id, level]) => met(id, level))
     if (won) n++
   }
   return n
@@ -147,11 +153,88 @@ function nextLevel(state: AppState, goal: Goal, exerciseId: string, unit: Unit, 
   }
 }
 
+/** All sets together, at the low and at the high end of what the PDF asks for. */
+export function workRange(work: Work[]): { low: number; high: number } {
+  const sum = (end: 'low' | 'high') => work.reduce((s, w) => s + w.sets * w[end], 0)
+  return { low: sum('low'), high: sum('high') }
+}
+
+/** Rounding must not ask for more than the PDF does, unless the owner pushes harder. */
+function trainingTarget(level: number, work: Work[], unit: Unit, push: boolean): number {
+  return push ? roundTo(level, unit) : Math.min(roundTo(level, unit), Math.max(0.01, tidy(workRange(work).high)))
+}
+
+/** The exercises of a training day that are asked for. */
+function trainingItems(state: AppState, program: Program, index: number) {
+  return program.days[index].items.filter((i) => !program.off.includes(i.exerciseId) && state.exercises.some((e) => e.id === i.exerciseId && !e.removed))
+}
+
+/** The training day for `day`. One that was not touched comes again, so nothing is skipped and nothing piles up. */
+export function trainingIndex(state: AppState, day: Day): number | null {
+  const { program } = state
+  if (!program) return null
+  let index = program.from.index
+  let last: Day = ''
+  for (const d of Object.keys(state.plans)) {
+    if (d >= program.from.day && d < day && d > last && state.plans[d].training?.program === program.id) last = d
+  }
+  if (last) {
+    const { index: was, levels } = state.plans[last].training!
+    index = was + (Object.keys(levels).some((id) => totalBetween(state, id, last, day) > 0) ? 1 : 0)
+  }
+  for (let i = 0; i < program.days.length; i++) {
+    const next = (index + i) % program.days.length
+    if (trainingItems(state, program, next).length) return next
+  }
+  return null
+}
+
+/** This exercise's level on a training day: from the low end of the PDF's range up to its high end. */
+function trainingLevel(state: AppState, program: Program, exerciseId: string, work: Work[], day: Day): number {
+  const unit = unitOf(state, exerciseId)
+  const { low, high } = workRange(work)
+  const asked = Object.keys(state.plans)
+    .filter((d) => d < day && state.plans[d].training?.program === program.id && exerciseId in state.plans[d].training!.levels)
+    .sort()
+    .map((d) => {
+      const { index, levels } = state.plans[d].training!
+      return { day: d, level: levels[exerciseId], work: program.days[index]?.items.find((i) => i.exerciseId === exerciseId)?.work ?? work }
+    })
+  const after = (i: number) => {
+    const { day: d, level, work: then } = asked[i]
+    const want = trainingTarget(level, then, unit, program.push)
+    // What was done late, on a rest day, still counts.
+    const done = totalBetween(state, exerciseId, d, asked[i + 1]?.day ?? day)
+    const step = Math.max(level * 0.02, STEP[unit])
+    if (done >= want * 1.2 - EPS) return level + 2 * step
+    if (done >= want - EPS) return level + step
+    return done >= want / 2 ? level : ease(level, workRange(then).low, unit)
+  }
+  if (!asked.length) return low
+  const same = asked.findLastIndex((a) => JSON.stringify(a.work) === JSON.stringify(work))
+  // New sets or reps start at their low end, or below it after some missed days.
+  const level = same >= 0 ? after(same) : low * Math.min(1, after(asked.length - 1) / workRange(asked.at(-1)!.work).low)
+  return program.push ? level : Math.min(level, high)
+}
+
+/** Habits and body weights are worked on with the training plan while there is one. */
+export const followsProgram = (state: AppState, goal: Goal) => !!state.program && (goal.type === 'consistency' || goal.type === 'body')
+
 export function buildPlan(state: AppState, day: Day): Plan {
   const plan: Plan = { rest: !isActive(state, day), tracks: {}, targets: {} }
   if (plan.rest) return plan
+  const { program } = state
+  const index = trainingIndex(state, day)
+  if (program && index !== null) {
+    const levels: Record<string, number> = {}
+    for (const { exerciseId: id, work } of trainingItems(state, program, index)) {
+      levels[id] = trainingLevel(state, program, id, work, day)
+      plan.targets[id] = trainingTarget(levels[id], work, unitOf(state, id), program.push)
+    }
+    plan.training = { program: program.id, index, levels }
+  }
   for (const goal of state.goals) {
-    if (goal.start > day) continue
+    if (goal.start > day || (plan.training && followsProgram(state, goal))) continue
     for (const id of Object.keys(goalExercises(goal))) {
       const ex = state.exercises.find((e) => e.id === id)
       if (!ex || ex.removed) continue
@@ -226,7 +309,7 @@ export function latestWeight(state: AppState, from: Day = ''): number | null {
 
 /** The day this goal is reached if every coming target is met; null if out of sight. */
 export function forecast(state: AppState, goal: ExerciseGoal | VolumeGoal, today: Day): Day | null {
-  const unit = state.exercises.find((e) => e.id === goal.exerciseId)?.unit ?? 'reps'
+  const unit = unitOf(state, goal.exerciseId)
   const planned = state.plans[today]?.tracks[trackKey(goal, goal.exerciseId)]
   let level =
     planned ??
@@ -258,9 +341,10 @@ export function forecast(state: AppState, goal: ExerciseGoal | VolumeGoal, today
   return null
 }
 
-/** Quick-add amounts that suit the size of the target. */
-export function quickAdds(unit: Unit, size: number): [number, number] {
-  if (unit === 'km') return [0.5, 1]
+/** Quick-add amounts that suit the size of the target, or one set when the PDF asks for sets. */
+export function quickAdds(unit: Unit, size: number, work?: Work[]): [number, number] {
+  if (unit === 'reps' && work && work[0].high > 1) return work[0].low < work[0].high ? [work[0].low, work[0].high] : [1, work[0].high]
+  if (unit === 'km' || (unit === 'min' && work && size < 5)) return [0.5, 1]
   return size < 10 ? [1, 5] : [5, 10]
 }
 

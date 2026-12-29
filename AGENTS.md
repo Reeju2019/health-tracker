@@ -4,7 +4,7 @@ Read this first. It is the one shared context file for this project: what the ap
 
 ## The app in one minute
 
-Health tracker is a free, open source Android app. It turns fitness goals into small daily targets, shown as a climb up a mountain trail, and it holds the owner's own training PDFs. It works fully offline.
+Health tracker is a free, open source Android app. It turns fitness goals into small daily targets, shown as a climb up a mountain trail. It holds the owner's own training PDFs, and the daily targets can follow the training plan in one of them. It works fully offline.
 
 - **For whom:** one person on their own phone. There are no accounts and nothing is shared.
 - **Platform:** Android only for now. It is not a website, and there is no hosted version.
@@ -48,6 +48,8 @@ The test app is called "Health tracker (test)" and has its own data, so it never
 | To change | Start in |
 | --- | --- |
 | How targets rise and ease | `src/lib/engine.ts`, with `tests/engine.test.ts` |
+| What is found in a PDF | `src/lib/findProgram.ts`, with `tests/findProgram.test.ts` |
+| Using a training plan from a PDF | `src/lib/program.ts`, `src/components/ProgramSheet.tsx`, with `tests/program.test.ts` |
 | What is stored | `src/lib/types.ts`, `src/lib/storage.ts` |
 | A screen | `src/components/`, `src/index.css` |
 | Adding or reading PDFs | `src/lib/books.ts`, `src/lib/pdf.ts`, `src/components/Reader.tsx` |
@@ -61,6 +63,13 @@ The test app is called "Health tracker (test)" and has its own data, so it never
 - At least half done: the target stays. Less than half: it eases by about 7 percent, never below half of the starting level.
 - When several goals use one exercise, only the largest target is asked for.
 - Rest days ask for nothing.
+
+With a training plan from a PDF:
+
+- Each active day asks for the next training day of the PDF. One that was not touched comes again.
+- A target starts at the low end of the PDF's range and rises to the high end. Only "Push harder" goes above it. It eases like any other target.
+- Habit and body weight goals count the exercises of the plan. Goals for one exercise go on beside it.
+- Without a plan, or when it is stopped, everything uses the owner's own exercises again, or the ones the app starts with.
 
 ## How we write code
 
@@ -103,4 +112,5 @@ If you learned something that everyone needs, add it to this file instead.
 - A change reaches the phone's storage about a second after it is made. Force-stopping the app within that second can lose the last tap.
 - PDFs with a password cannot be added, and backups do not include PDFs.
 - The PDF reader shows pages as pictures: there is no text search or selection.
+- Training plans are found with simple rules, for tables and lists in English and German. A scan has no text to read. An exercise without a number, such as "as many as possible", is left out, and weights, rest times and supersets are ignored.
 - Release builds are signed with the debug key of the computer that made them. Publishing in a store needs a proper key first, and Android will not accept it as an update to an app signed with another key.
