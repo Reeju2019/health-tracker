@@ -59,7 +59,7 @@ async function open() {
   }
   await send('Runtime.enable')
   await until('the first screen', `!!document.querySelector('main h1')`)
-  await run(`for (const t of ['touchstart','touchend','touchcancel','pointercancel','contextmenu','click']) addEventListener(t, (e) => window.__ev?.push(t + '@' + Math.round(performance.now() % 100000) + ' ' + e.target.tagName), true)`)
+  await run(`for (const t of ['touchstart','touchend','touchcancel','pointercancel','contextmenu','click']) addEventListener(t, (e) => window.__ev?.push((t === 'click' && !window.__want?.contains(e.target) ? 'missed ' : '') + t + '@' + Math.round(performance.now() % 100000) + ' ' + e.target.tagName), true)`)
 }
 
 async function until(what, expression, ms = 6000) {
@@ -95,7 +95,12 @@ async function tap(name) {
   }
   if (!at) throw new Error(`${text(name)} is covered or off the screen`)
   for (let n = 0; n < 4; n++) {
-    await run('window.__ev = []')
+    if (n) {
+      await run(`${find}?.scrollIntoView({ block: 'center' })`)
+      await wait(400)
+      at = await run(`(() => { const r = ${find}?.getBoundingClientRect(); return r && { x: r.x + r.width / 2, y: r.y + r.height / 2 } })()`) ?? at
+    }
+    await run(`window.__ev = []; window.__want = ${find}`)
     const t0 = Date.now()
     await send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [at] })
     const t1 = Date.now()

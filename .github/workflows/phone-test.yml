@@ -21,7 +21,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - run: git checkout ${{ matrix.app }} -- src
+      - run: rm -rf src tests && git checkout ${{ matrix.app }} -- src tests
       - uses: actions/setup-node@v4
         with:
           node-version: 24
@@ -42,7 +42,8 @@ jobs:
           yes | "$SM/sdkmanager" --licenses > /dev/null || true
           "$SM/sdkmanager" emulator platform-tools "system-images;android-36;google_apis;x86_64" > /dev/null
           echo no | "$SM/avdmanager" create avd -n phone -k "system-images;android-36;google_apis;x86_64" -d pixel_7
-          "$ANDROID_HOME/emulator/emulator" -list-avds
+          sed -i "/^hw.keyboard/d" "$ANDROID_AVD_HOME/phone.avd/config.ini"
+          echo "hw.keyboard=yes" >> "$ANDROID_AVD_HOME/phone.avd/config.ini"
       - run: npm ci
       - run: npm run android
       - run: ./gradlew --no-daemon assembleDebug
@@ -54,11 +55,12 @@ jobs:
           timeout 240 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done' || { tail -40 /tmp/emulator.txt; exit 1; }
           adb shell input keyevent 82
           adb shell settings put global window_animation_scale 0
+          adb shell settings put secure show_ime_with_hard_keyboard 0
           adb shell getprop ro.build.version.release
           adb shell dumpsys package com.google.android.webview | grep -m1 versionName
           adb install -r android/app/build/outputs/apk/debug/app-debug.apk
           sleep 20
           code=0
-          for n in 1 2 3; do echo "=== with a second tap, try $n"; date +%T; node scripts/phone-log.mjs || code=1; done
+          for n in 1 2; do echo "=== with a second tap, try $n"; date +%T; node scripts/phone-log.mjs || code=1; done
           for n in 1 2; do echo "=== unchanged script, try $n"; date +%T; npm run test:phone || true; done
           exit $code
