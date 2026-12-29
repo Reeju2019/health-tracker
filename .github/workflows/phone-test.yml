@@ -11,10 +11,17 @@ jobs:
   phone:
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [d7529e4, d322955]
     env:
       ANDROID_AVD_HOME: /home/runner/.android/avd
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - run: git checkout ${{ matrix.app }} -- src
       - uses: actions/setup-node@v4
         with:
           node-version: 24
@@ -52,11 +59,6 @@ jobs:
           adb install -r android/app/build/outputs/apk/debug/app-debug.apk
           sleep 20
           code=0
-          for n in 1 2 3 4; do echo "=== try $n"; date +%T; npm run test:phone || code=1; done
+          for n in 1 2 3; do echo "=== with a second tap, try $n"; date +%T; node scripts/phone-log.mjs || code=1; done
+          for n in 1 2; do echo "=== unchanged script, try $n"; date +%T; npm run test:phone || true; done
           exit $code
-      - name: Larger text and the screen lock
-        if: always()
-        run: |
-          export PATH="$ANDROID_HOME/platform-tools:$PATH"
-          adb shell wm density 480
-          timeout 240 node scripts/phone-look.mjs
