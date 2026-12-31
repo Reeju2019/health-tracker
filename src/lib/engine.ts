@@ -125,7 +125,7 @@ function nextLevel(state: AppState, goal: Goal, exerciseId: string, unit: Unit, 
       level = prev.level
       up = true
       if (done >= asked * 1.2 - EPS) bonus = climb(level, unit, push)
-    } else if (done >= asked / 2) {
+    } else if (goal.type === 'consistency' || done >= asked / 2) {
       level = prev.level
     } else {
       level = ease(prev.level, from, unit)
@@ -146,6 +146,10 @@ function nextLevel(state: AppState, goal: Goal, exerciseId: string, unit: Unit, 
     case 'consistency': {
       const monday = weekStart(day)
       if (consistencyDays(state, goal, monday, day) >= goal.daysPerWeek) return null
+      // An unused day is optional. Judge the whole week once, at the first target of the next one.
+      if (prev && prev.day < monday && consistencyDays(state, goal, weekStart(prev.day), monday) < goal.daysPerWeek) {
+        return ease(prev.level, from, unit)
+      }
       return up ? Math.min(Math.max(from, level), level + step) : level
     }
     case 'body':

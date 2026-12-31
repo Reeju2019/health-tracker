@@ -223,3 +223,23 @@ test('only a habit goal can need more active days, and none does without any', (
   assert.equal(needsMoreDays(state, volume()), false)
   assert.equal(needsMoreDays({ ...state, activeDays: days(0) }, habit), false)
 })
+
+test('every three-day pattern in a five-day week keeps a met habit steady', () => {
+  const state = { ...base([habit]), activeDays: [true, true, true, true, true, false, false] }
+  for (let a = 0; a < 3; a++) {
+    for (let b = a + 1; b < 4; b++) {
+      for (let c = b + 1; c < 5; c++) {
+        const days = [a, b, c]
+        const { asked } = live(state, 8 * 7, (i) => (days.includes(i % 7) ? 1 : 0))
+        for (let week = 0; week < 8; week++) {
+          for (const day of days) assert.equal(asked[week * 7 + day].push, 10, `week ${week + 1}, days ${days}`)
+        }
+      }
+    }
+  }
+})
+
+test('a missed habit week eases once, when the next week begins', () => {
+  const { asked } = live(base([habit]), 9, 0)
+  assert.deepEqual(asked.map((day) => day.push), [10, 10, 10, 10, 10, 10, 10, 9, 9])
+})

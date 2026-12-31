@@ -62,6 +62,7 @@ The test app is called "Health tracker (test)" and has its own data, so it never
 - The first target is what the person can comfortably do now. For a weekly habit it is half of that.
 - Target met: the next one rises about 2 percent, or up to twice that with "Push harder". Beating it by a fifth adds a little more.
 - At least half done: the target stays. Less than half: it eases by about 7 percent, never below half of the starting level.
+- A weekly habit eases once after a week below its goal. Skipping an optional day does not lower its target.
 - When several goals use one exercise, only the largest target is asked for.
 - Rest days ask for nothing.
 
